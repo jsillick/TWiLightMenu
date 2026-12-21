@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi. The ARM9 puts the Wi-Fi core
-// (https://github.com/jsillick/gen4-modern-wifi) from sd:/_nds/twl_wifi/dsi.bin at DS_WIFI_BUFFERED_LOCATION if the file is
+// (https://github.com/jsillick/gen4-modern-wifi) from sd:/_nds/gen4-modern-wifi-dsi.bin at DS_WIFI_BUFFERED_LOCATION if the file is
 // there. Here it's checked and goes to DS_WIFI_LOCATION, the same place as with nds-bootstrap, and patches the
 // game so that it gets its time (launcher.c in twl_wifi). It drives the Wi-Fi chip with the networks of System Settings
 // (connections 4-6) and answers the game's requests for Nintendo WFC. The game keeps the memory above 4 MB for it.
