@@ -22,6 +22,8 @@
 #include "load_bin.h"
 #include "loadAlt_bin.h"
 #include "cardengine_arm7_bin.h"
+#include "twl_wifi_bin.h"
+#include "../../ds_wifi_slot1.h"
 #include "launch_engine.h"
 #include "common/tonccpy.h"
 
@@ -48,6 +50,7 @@ extern bool soundFreq;
 extern bool sleepMode;
 extern bool runCardEngine;
 extern bool EnableSD;
+extern bool modernWifi;
 extern int language;
 
 void runLaunchEngine (bool altBootloader, bool isDSBrowser)
@@ -96,6 +99,17 @@ void runLaunchEngine (bool altBootloader, bool isDSBrowser)
 	} else if (runCardEngine) {
 		*(u32*)0x02800000 = cardengine_arm7_bin_size;
 		tonccpy((u32*)0x02800004, (u32*)cardengine_arm7_bin, cardengine_arm7_bin_size);
+	}
+
+	// Modern Wi-Fi for DS games. The bootloader moves it into place (ds_wifi.c).
+	DswHeader* dswCore = (DswHeader*)DS_WIFI_BUFFERED_LOCATION;
+	toncset(dswCore, 0, 0x20);
+	if (modernWifi && !altBootloader && isDSiMode() && twl_wifi_bin_size <= DS_WIFI_BUFFERED_SIZE) {
+		tonccpy(dswCore, twl_wifi_bin, twl_wifi_bin_size);
+		// Like Luma3DS does on the 3DS (see ds_wifi.h).
+		DslInfo* info = (DslInfo*)(dswCore + 1);
+		info->coreSize = (twl_wifi_bin_size + 3) & ~3;
+		info->sum = dswCalcSum(dswCore);
 	}
 
 	// Give the VRAM to the ARM7

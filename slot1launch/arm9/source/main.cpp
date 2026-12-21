@@ -48,6 +48,7 @@ bool soundFreq = false;
 bool sleepMode = true;
 bool runCardEngine = false;
 bool EnableSD = false;
+bool modernWifi = false;
 bool ignoreBlacklists = false;
 int language = -1;
 
@@ -97,6 +98,10 @@ int main() {
 
 		if (fatInitDefault()) {
 			CIniFile settingsini("/_nds/TWiLightMenu/settings.ini");
+
+			// Modern Wi-Fi for DS cartridges. The same setting as for nds-bootstrap.
+			CIniFile bootstrapini("/_nds/nds-bootstrap.ini");
+			modernWifi = bootstrapini.GetInt("NDS-BOOTSTRAP","MODERN_WIFI",0);
 
 			ignoreBlacklists = settingsini.GetInt("SRLOADER","IGNORE_BLACKLISTS",false);
 			// TWLTOUCH = settingsini.GetInt("SRLOADER","SLOT1_TOUCH_MODE",0);

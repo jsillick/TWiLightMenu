@@ -407,7 +407,7 @@ void arm7_resetMemory (void)
 
 	if (my_isDSiMode()) {
 		// clear last part of EXRAM
-		memset_addrs_arm7(0x02810004, 0x02FFD7BC); // Leave eMMC CID intact
+		memset_addrs_arm7(0x02820004, 0x02FFD7BC); // Leave eMMC CID intact, and the Wi-Fi core before (ds_wifi.c)
 		memset_addrs_arm7(0x02FFD7CC, 0x03000000);
 	}
 
@@ -1102,6 +1102,15 @@ void arm7_main (void) {
 
 	if (memcmp(ndsHeader->gameTitle, "TOP TF/SD DS", 12) == 0) {
 		runCardEngine = false;
+	}
+
+	if (my_isDSiMode() && !dsiModeConfirmed) {
+		// Modern Wi-Fi. Before the card engine hooks the interrupts, so that it calls the Wi-Fi core's hook.
+		extern bool startDsWifi(void);
+		if (startDsWifi()) {
+			arm9_extendedMemory = true;
+			i2cWriteRegister(I2C_PM, 0x30, 0x13); // Wi-Fi LED on, as the DSi Menu does for DS games
+		}
 	}
 
 	if (runCardEngine) {
