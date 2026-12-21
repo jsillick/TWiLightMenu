@@ -1109,6 +1109,7 @@ void arm7_main (void) {
 		extern bool startDsWifi(void);
 		if (startDsWifi()) {
 			arm9_extendedMemory = true;
+			i2cWriteRegister(I2C_PM, 0x30, 0x13); // Wi-Fi LED on, as the DSi Menu does for DS games
 		}
 	}
 
