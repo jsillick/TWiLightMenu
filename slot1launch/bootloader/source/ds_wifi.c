@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi. The ARM9 puts twl_wifi (a copy of the Wi-Fi core
-// of Luma3DS, https://github.com/jsillick/Luma3DS) at DS_WIFI_BUFFERED_LOCATION if MODERN_WIFI is on in
-// sd:/_nds/nds-bootstrap.ini. Here it goes to DS_WIFI_LOCATION, the same place as with nds-bootstrap, and patches the
+// Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi. The ARM9 puts the Wi-Fi core
+// (https://github.com/jsillick/twl_wifi) from sd:/_nds/twl_wifi/dsi.bin at DS_WIFI_BUFFERED_LOCATION if the file is
+// there. Here it's checked and goes to DS_WIFI_LOCATION, the same place as with nds-bootstrap, and patches the
 // game so that it gets its time (launcher.c in twl_wifi). It drives the Wi-Fi chip with the networks of System Settings
 // (connections 4-6) and answers the game's requests for Nintendo WFC. The game keeps the memory above 4 MB for it.
 #include <nds/ndstypes.h>

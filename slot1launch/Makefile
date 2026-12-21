@@ -16,12 +16,12 @@ export VERSION_MAJOR	:= 1
 export VERSION_MINOR	:= 99
 export VERSTRING	:=	$(VERSION_MAJOR).$(VERSION_MINOR)
 
-.PHONY: cardengine_arm7 bootloader bootloaderAlt twl_wifi clean arm7/$(TARGET).elf arm9/$(TARGET).elf
+.PHONY: cardengine_arm7 bootloader bootloaderAlt clean arm7/$(TARGET).elf arm9/$(TARGET).elf
 
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------
-all: cardengine_arm7 twl_wifi bootloader bootloaderAlt $(TARGET).nds
+all: cardengine_arm7 bootloader bootloaderAlt $(TARGET).nds
 
 dist:	all
 	@mkdir -p ../7zfile/debug
@@ -51,11 +51,6 @@ arm9/$(TARGET).elf:
 cardengine_arm7: data
 	@$(MAKE) -C cardengine_arm7
 
-# Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges (see bootloader/source/ds_wifi.c). A copy of twl_wifi of
-# Luma3DS (https://github.com/jsillick/Luma3DS), built for the same place in the DSi's RAM as nds-bootstrap's copy.
-twl_wifi: data
-	@$(MAKE) -C twl_wifi ADDRESS=0x0CF98000 LIMIT=0x0CFCC000 HOST_NAME="Nintendo DSi" STACK=0x0CFCC000 BUILD=build_dsi OUT=$(CURDIR)/data
-
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
@@ -70,7 +65,6 @@ clean:
 	@$(MAKE) -C arm9 clean
 	@$(MAKE) -C arm7 clean
 	@$(MAKE) -C cardengine_arm7 clean
-	@$(MAKE) -C twl_wifi clean BUILD=build_dsi OUT=$(CURDIR)/twl_wifi/bin
 
 data:
 	@mkdir -p data
