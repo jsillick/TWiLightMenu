@@ -1,7 +1,7 @@
 // Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi, see bootloader/source/ds_wifi.c.
 #pragma once
 
-#include "ds_wifi.h" // A copy from https://github.com/jsillick/twl_wifi
+#include "ds_wifi.h" // A copy from https://github.com/jsillick/gen4-modern-wifi
 
 #define DS_WIFI_LOCATION          0x0CF98000 // Where dsi.bin runs. The same as in nds-bootstrap.
 #define DS_WIFI_PATH              "sd:/_nds/twl_wifi/dsi.bin"
