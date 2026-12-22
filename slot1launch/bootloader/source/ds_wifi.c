@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi. The ARM9 puts twl_wifi (a copy of the Wi-Fi core
-// of Luma3DS, https://github.com/jsillick/Luma3DS) at DS_WIFI_BUFFERED_LOCATION if MODERN_WIFI is on in
-// sd:/_nds/nds-bootstrap.ini. Here it goes to DS_WIFI_LOCATION, the same place as with nds-bootstrap, and patches the
-// game so that it gets its time (launcher.c in twl_wifi). It drives the Wi-Fi chip with the networks of System Settings
+// Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi and the 3DS. The Wi-Fi core
+// (https://github.com/jsillick/gen4-modern-wifi) comes from:
+// - DSi: the ARM9 puts sd:/_nds/gen4-modern-wifi-dsi.bin at DS_WIFI_BUFFERED_LOCATION if the file is there. Here it's
+//   checked and goes to DS_WIFI_LOCATION, the same place as with nds-bootstrap.
+// - 3DS: Luma3DS has put gen4-modern-wifi-3ds.bin at DS_WIFI_LOCATION_3DS when TWiLight Menu++ was started, like for
+//   nds-bootstrap. It's used where it is.
+// Then it patches the game so that it gets its time (launcher.c in twl_wifi). It drives the Wi-Fi chip with the networks of System Settings
 // (connections 4-6) and answers the game's requests for Nintendo WFC. The game keeps the memory above 4 MB for it.
 #include <nds/ndstypes.h>
 
@@ -11,30 +14,39 @@
 
 #define REG_SCFG_EXT7 (*(vu32*)0x04004008)
 
-static bool isIntact(const DswHeader* core) {
+static bool isIntact(const DswHeader* core, const u32 addr) {
 	const DslInfo* info = (const DslInfo*)(core + 1);
-	return core->magic == DSW_MAGIC && core->startAddr == DS_WIFI_LOCATION
-		&& core->endAddr > DS_WIFI_LOCATION && core->endAddr <= DS_WIFI_LOCATION + DS_WIFI_SIZE && (core->endAddr & 3) == 0
-		&& info->magic == DSL_MAGIC && info->coreSize <= core->endAddr - DS_WIFI_LOCATION && info->coreSize <= DS_WIFI_BUFFERED_SIZE
-		&& info->start > DS_WIFI_LOCATION && info->start < core->endAddr
+	return core->magic == DSW_MAGIC && core->startAddr == addr
+		&& core->endAddr > addr && core->endAddr <= addr + DS_WIFI_SIZE && (core->endAddr & 3) == 0
+		&& info->magic == DSL_MAGIC && info->coreSize <= core->endAddr - addr && info->coreSize <= DS_WIFI_BUFFERED_SIZE
+		&& info->start > addr && info->start < core->endAddr
 		&& dswCalcSum(core) == info->sum;
 }
 
+static bool start(const DswHeader* core) {
+	u32 (*start)(u32*, u32, u32) = (void*)((const DslInfo*)(core + 1))->start;
+	u32 newExt;
+	return start(&newExt, REG_SCFG_EXT7, 0) == 1;
+}
+
 // Only for DS games, after their code and header are in memory and before anything else patches their interrupts.
-// Returns whether the game must keep the memory above 4 MB.
-bool startDsWifi(void) {
+// Returns 1 (DSi) or 2 (3DS) if it runs, and the game must then keep the memory above 4 MB. 0 if not.
+int startDsWifi(void) {
 	const DswHeader* buffered = (const DswHeader*)DS_WIFI_BUFFERED_LOCATION;
-	bool res = false;
-	if (isIntact(buffered)) {
+	int res = 0;
+	if (isIntact(buffered, DS_WIFI_LOCATION)) {
 		const DslInfo* info = (const DslInfo*)(buffered + 1);
 		tonccpy((u8*)DS_WIFI_LOCATION, buffered, info->coreSize);
 		toncset((u8*)DS_WIFI_LOCATION + info->coreSize, 0, buffered->endAddr - DS_WIFI_LOCATION - info->coreSize);
 
 		const DswHeader* core = (const DswHeader*)DS_WIFI_LOCATION;
-		if (isIntact(core)) {
-			u32 (*start)(u32*, u32, u32) = (void*)((const DslInfo*)(core + 1))->start;
-			u32 newExt;
-			res = (start(&newExt, REG_SCFG_EXT7, 0) == 1);
+		if (isIntact(core, DS_WIFI_LOCATION) && start(core)) res = 1;
+	} else {
+		const DswHeader* core = (const DswHeader*)DS_WIFI_LOCATION_3DS;
+		if (isIntact(core, DS_WIFI_LOCATION_3DS)) {
+			const DslInfo* info = (const DslInfo*)(core + 1);
+			toncset((u8*)DS_WIFI_LOCATION_3DS + info->coreSize, 0, core->endAddr - DS_WIFI_LOCATION_3DS - info->coreSize);
+			if (start(core)) res = 2;
 		}
 	}
 	toncset((u8*)DS_WIFI_BUFFERED_LOCATION, 0, DS_WIFI_BUFFERED_SIZE);

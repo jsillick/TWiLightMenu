@@ -31,6 +31,7 @@
 #include "common/tonccpy.h"
 #include "nds_card.h"
 #include "launch_engine.h"
+#include "../../ds_wifi_slot1.h"
 #include "crc.h"
 
 struct {
@@ -48,7 +49,8 @@ bool soundFreq = false;
 bool sleepMode = true;
 bool runCardEngine = false;
 bool EnableSD = false;
-bool modernWifi = false;
+u8* dsWifiCore = NULL; // Modern Wi-Fi for DS cartridges, see launch_engine.c.
+u32 dsWifiCoreSize = 0;
 bool ignoreBlacklists = false;
 int language = -1;
 
@@ -99,9 +101,20 @@ int main() {
 		if (fatInitDefault()) {
 			CIniFile settingsini("/_nds/TWiLightMenu/settings.ini");
 
-			// Modern Wi-Fi for DS cartridges. The same setting as for nds-bootstrap.
-			CIniFile bootstrapini("/_nds/nds-bootstrap.ini");
-			modernWifi = bootstrapini.GetInt("NDS-BOOTSTRAP","MODERN_WIFI",0);
+			// Modern Wi-Fi for DS cartridges, only if the file is there.
+			FILE* dswFile = isDSiMode() ? fopen(DS_WIFI_PATH, "rb") : NULL;
+			if (dswFile) {
+				fseek(dswFile, 0, SEEK_END);
+				const u32 size = ftell(dswFile);
+				fseek(dswFile, 0, SEEK_SET);
+				if (size > sizeof(DswHeader) + sizeof(DslInfo) && size <= DS_WIFI_BUFFERED_SIZE) {
+					dsWifiCore = (u8*)malloc(size);
+					if (dsWifiCore && fread(dsWifiCore, 1, size, dswFile) == size) {
+						dsWifiCoreSize = size;
+					}
+				}
+				fclose(dswFile);
+			}
 
 			ignoreBlacklists = settingsini.GetInt("SRLOADER","IGNORE_BLACKLISTS",false);
 			// TWLTOUCH = settingsini.GetInt("SRLOADER","SLOT1_TOUCH_MODE",0);

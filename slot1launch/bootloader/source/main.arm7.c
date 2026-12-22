@@ -1106,10 +1106,13 @@ void arm7_main (void) {
 
 	if (my_isDSiMode() && !dsiModeConfirmed) {
 		// Modern Wi-Fi. Before the card engine hooks the interrupts, so that it calls the Wi-Fi core's hook.
-		extern bool startDsWifi(void);
-		if (startDsWifi()) {
+		extern int startDsWifi(void);
+		const int dsWifi = startDsWifi();
+		if (dsWifi != 0) {
 			arm9_extendedMemory = true;
-			i2cWriteRegister(I2C_PM, 0x30, 0x13); // Wi-Fi LED on, as the DSi Menu does for DS games
+		}
+		if (dsWifi == 1) {
+			i2cWriteRegister(I2C_PM, 0x30, 0x13); // DSi: Wi-Fi LED on, as the DSi Menu does for DS games
 		}
 	}
 
