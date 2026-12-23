@@ -5,6 +5,8 @@
 //   checked and goes to DS_WIFI_LOCATION, the same place as with nds-bootstrap.
 // - 3DS: Luma3DS has put gen4-modern-wifi-3ds.bin at DS_WIFI_LOCATION_3DS when TWiLight Menu++ was started, like for
 //   nds-bootstrap. It's used where it is.
+// The option files (ds_wifi_module.h) that are on in sd:/_nds/wifi_options.ini come from the ARM9 on both consoles, so
+// that changes in TWiLight Menu++ count on the 3DS, too. They go into their slots right below the core.
 // Then it patches the game so that it gets its time (launcher.c in twl_wifi). It drives the Wi-Fi chip with the networks of System Settings
 // (connections 4-6) and answers the game's requests for Nintendo WFC. The game keeps the memory above 4 MB for it.
 #include <nds/ndstypes.h>
@@ -18,9 +20,26 @@ static bool isIntact(const DswHeader* core, const u32 addr) {
 	const DslInfo* info = (const DslInfo*)(core + 1);
 	return core->magic == DSW_MAGIC && core->startAddr == addr
 		&& core->endAddr > addr && core->endAddr <= addr + DS_WIFI_SIZE && (core->endAddr & 3) == 0
-		&& info->magic == DSL_MAGIC && info->coreSize <= core->endAddr - addr && info->coreSize <= DS_WIFI_BUFFERED_SIZE
+		&& info->magic == DSL_MAGIC && info->coreSize <= core->endAddr - addr && info->coreSize <= DS_WIFI_BUFFERED_CORE_SIZE
 		&& info->start > addr && info->start < core->endAddr
 		&& dswCalcSum(core) == info->sum;
+}
+
+// Puts the option files that the ARM9 buffered into their slots below the core at coreStart, and 0 into the first word
+// of the others, so that the core doesn't take what Luma3DS or an earlier launch left there.
+static void placeModules(const u32 coreStart) {
+	const u32* buffered = (const u32*)DS_WIFI_BUFFERED_OPTIONS;
+	const u32 options = (buffered[0] == DS_WIFI_BUFFERED_OPTIONS_MAGIC ? buffered[1] : 0);
+	for (u32 i = 0; i < DSW_MODULE_COUNT; i++) {
+		const DswModule* module = (const DswModule*)DS_WIFI_BUFFERED_MODULE(i);
+		u32* slot = (u32*)DSW_MODULE_SLOT(coreStart, i);
+		if ((options & dswModuleOption(i)) && module->fileSize <= DS_WIFI_BUFFERED_MODULE_SIZE
+		 && dswModuleReady(module, coreStart, i)) {
+			tonccpy(slot, module, module->fileSize);
+		} else {
+			*slot = 0;
+		}
+	}
 }
 
 static bool start(const DswHeader* core) {
@@ -40,12 +59,16 @@ int startDsWifi(void) {
 		toncset((u8*)DS_WIFI_LOCATION + info->coreSize, 0, buffered->endAddr - DS_WIFI_LOCATION - info->coreSize);
 
 		const DswHeader* core = (const DswHeader*)DS_WIFI_LOCATION;
-		if (isIntact(core, DS_WIFI_LOCATION) && start(core)) res = 1;
+		if (isIntact(core, DS_WIFI_LOCATION)) {
+			placeModules(DS_WIFI_LOCATION);
+			if (start(core)) res = 1;
+		}
 	} else {
 		const DswHeader* core = (const DswHeader*)DS_WIFI_LOCATION_3DS;
 		if (isIntact(core, DS_WIFI_LOCATION_3DS)) {
 			const DslInfo* info = (const DslInfo*)(core + 1);
 			toncset((u8*)DS_WIFI_LOCATION_3DS + info->coreSize, 0, core->endAddr - DS_WIFI_LOCATION_3DS - info->coreSize);
+			placeModules(DS_WIFI_LOCATION_3DS);
 			if (start(core)) res = 2;
 		}
 	}

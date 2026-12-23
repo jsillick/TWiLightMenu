@@ -65,6 +65,7 @@
 #include "gm9i/f_xy.h"
 #include "twltool/dsi.h"
 #include "u128_math.h"
+#include "../../ds_wifi_slot1.h"
 #endif
 
 extern bool __dsimode;
@@ -407,7 +408,7 @@ void arm7_resetMemory (void)
 
 	if (my_isDSiMode()) {
 		// clear last part of EXRAM
-		memset_addrs_arm7(0x02820004, 0x02FFD7BC); // Leave eMMC CID intact, and the Wi-Fi core before (ds_wifi.c)
+		memset_addrs_arm7(DS_WIFI_BUFFERED_LOCATION + DS_WIFI_BUFFERED_SIZE, 0x02FFD7BC); // Leave eMMC CID intact, and the Wi-Fi core before (ds_wifi.c)
 		memset_addrs_arm7(0x02FFD7CC, 0x03000000);
 	}
 

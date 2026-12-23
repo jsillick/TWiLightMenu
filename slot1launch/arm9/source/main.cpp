@@ -52,6 +52,9 @@ bool runCardEngine = false;
 bool EnableSD = false;
 u8* dsWifiCore = NULL; // Modern Wi-Fi for DS cartridges, see launch_engine.c.
 u32 dsWifiCoreSize = 0;
+u32 dsWifiOptions = 0;
+u8* dsWifiModules[DSW_MODULE_COUNT] = {NULL}; // The option files that are on (ds_wifi_module.h).
+u32 dsWifiModuleSizes[DSW_MODULE_COUNT] = {0};
 
 // The options in sd:/_nds/wifi_options.ini, 0 without it (see ds_wifi_options.h).
 static u32 readWifiOptions(void) {
@@ -63,6 +66,34 @@ static u32 readWifiOptions(void) {
 	const u32 size = fread(text, 1, sizeof(text), f);
 	fclose(f);
 	return dswParseOptions(text, size);
+}
+
+// The option files that are on, for the console's core: on the 3DS the one that Luma3DS has put into place.
+static void loadWifiModules(void) {
+	static const char* const paths[2][DSW_MODULE_COUNT] = {
+		{"sd:/_nds/gen4-modern-wifi-tunnel-dsi.bin", "sd:/_nds/gen4-modern-wifi-input-dsi.bin"},
+		{"sd:/_nds/gen4-modern-wifi-tunnel-3ds.bin", "sd:/_nds/gen4-modern-wifi-input-3ds.bin"},
+	};
+	const bool is3ds = (*(vu32*)DS_WIFI_LOCATION_3DS == DSW_MAGIC);
+	for (u32 i = 0; i < DSW_MODULE_COUNT; i++) {
+		if (!(dsWifiOptions & dswModuleOption(i))) {
+			continue;
+		}
+		FILE* file = fopen(paths[is3ds][i], "rb");
+		if (!file) {
+			continue;
+		}
+		u8* data = (u8*)malloc(DS_WIFI_BUFFERED_MODULE_SIZE);
+		const u32 size = data ? fread(data, 1, DS_WIFI_BUFFERED_MODULE_SIZE, file) : 0;
+		const bool whole = (fgetc(file) == EOF);
+		fclose(file);
+		if (data && whole && dswModuleFileOk((const DswModule*)data, size, is3ds ? DS_WIFI_LOCATION_3DS : DS_WIFI_LOCATION, i)) {
+			dsWifiModules[i] = data;
+			dsWifiModuleSizes[i] = size;
+		} else {
+			free(data);
+		}
+	}
 }
 bool ignoreBlacklists = false;
 int language = -1;
@@ -115,12 +146,16 @@ int main() {
 			CIniFile settingsini("/_nds/TWiLightMenu/settings.ini");
 
 			// Modern Wi-Fi for DS cartridges, only if it's on and the file is there.
-			FILE* dswFile = isDSiMode() && (readWifiOptions() & DSW_OPT_MODERN_WIFI) ? fopen(DS_WIFI_PATH, "rb") : NULL;
+			dsWifiOptions = isDSiMode() ? readWifiOptions() : 0;
+			if (dsWifiOptions & DSW_OPT_MODERN_WIFI) {
+				loadWifiModules();
+			}
+			FILE* dswFile = (dsWifiOptions & DSW_OPT_MODERN_WIFI) ? fopen(DS_WIFI_PATH, "rb") : NULL;
 			if (dswFile) {
 				fseek(dswFile, 0, SEEK_END);
 				const u32 size = ftell(dswFile);
 				fseek(dswFile, 0, SEEK_SET);
-				if (size > sizeof(DswHeader) + sizeof(DslInfo) && size <= DS_WIFI_BUFFERED_SIZE) {
+				if (size > sizeof(DswHeader) + sizeof(DslInfo) && size <= DS_WIFI_BUFFERED_CORE_SIZE) {
 					dsWifiCore = (u8*)malloc(size);
 					if (dsWifiCore && fread(dsWifiCore, 1, size, dswFile) == size) {
 						dsWifiCoreSize = size;
