@@ -51,6 +51,9 @@ extern bool runCardEngine;
 extern bool EnableSD;
 extern u8* dsWifiCore;
 extern u32 dsWifiCoreSize;
+extern u32 dsWifiOptions;
+extern u8* dsWifiModules[DSW_MODULE_COUNT];
+extern u32 dsWifiModuleSizes[DSW_MODULE_COUNT];
 extern int language;
 
 void runLaunchEngine (bool altBootloader, bool isDSBrowser)
@@ -101,9 +104,23 @@ void runLaunchEngine (bool altBootloader, bool isDSBrowser)
 		tonccpy((u32*)0x02800004, (u32*)cardengine_arm7_bin, cardengine_arm7_bin_size);
 	}
 
-	// Modern Wi-Fi for DS games. The bootloader moves it into place (ds_wifi.c).
+	// Modern Wi-Fi for DS games: the core (DSi), the option files that are on and the options. The bootloader moves them
+	// into place (ds_wifi.c).
 	DswHeader* dswCore = (DswHeader*)DS_WIFI_BUFFERED_LOCATION;
 	toncset(dswCore, 0, 0x20);
+	if (!altBootloader && isDSiMode()) {
+		toncset(dswCore, 0, DS_WIFI_BUFFERED_SIZE);
+		((u32*)DS_WIFI_BUFFERED_OPTIONS)[0] = DS_WIFI_BUFFERED_OPTIONS_MAGIC;
+		((u32*)DS_WIFI_BUFFERED_OPTIONS)[1] = dsWifiOptions;
+		for (u32 i = 0; i < DSW_MODULE_COUNT; i++) {
+			if (dsWifiModuleSizes[i] != 0) {
+				DswModule* module = (DswModule*)DS_WIFI_BUFFERED_MODULE(i);
+				tonccpy(module, dsWifiModules[i], dsWifiModuleSizes[i]);
+				module->fileSize = dsWifiModuleSizes[i];
+				module->sum = dswModuleSum(module);
+			}
+		}
+	}
 	if (dsWifiCoreSize != 0 && !altBootloader && isDSiMode()) {
 		tonccpy(dswCore, dsWifiCore, dsWifiCoreSize);
 		// See ds_wifi.h.
