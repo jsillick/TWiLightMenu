@@ -32,6 +32,7 @@
 #include "nds_card.h"
 #include "launch_engine.h"
 #include "../../ds_wifi_slot1.h"
+#include "../../ds_wifi_options.h"
 #include "crc.h"
 
 struct {
@@ -51,6 +52,18 @@ bool runCardEngine = false;
 bool EnableSD = false;
 u8* dsWifiCore = NULL; // Modern Wi-Fi for DS cartridges, see launch_engine.c.
 u32 dsWifiCoreSize = 0;
+
+// The options in sd:/_nds/wifi_options.ini, 0 without it (see ds_wifi_options.h).
+static u32 readWifiOptions(void) {
+	FILE* f = fopen("sd:" DSW_OPTIONS_FILE, "rb");
+	if (!f) {
+		return 0;
+	}
+	char text[DSW_OPTIONS_MAX_SIZE];
+	const u32 size = fread(text, 1, sizeof(text), f);
+	fclose(f);
+	return dswParseOptions(text, size);
+}
 bool ignoreBlacklists = false;
 int language = -1;
 
@@ -101,8 +114,8 @@ int main() {
 		if (fatInitDefault()) {
 			CIniFile settingsini("/_nds/TWiLightMenu/settings.ini");
 
-			// Modern Wi-Fi for DS cartridges, only if the file is there.
-			FILE* dswFile = isDSiMode() ? fopen(DS_WIFI_PATH, "rb") : NULL;
+			// Modern Wi-Fi for DS cartridges, only if it's on and the file is there.
+			FILE* dswFile = isDSiMode() && (readWifiOptions() & DSW_OPT_MODERN_WIFI) ? fopen(DS_WIFI_PATH, "rb") : NULL;
 			if (dswFile) {
 				fseek(dswFile, 0, SEEK_END);
 				const u32 size = ftell(dswFile);

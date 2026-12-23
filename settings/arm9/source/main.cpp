@@ -34,6 +34,9 @@
 #include "soundeffect.h"
 #include "common/systemdetails.h"
 #include "myDSiMode.h"
+#include "../../../slot1launch/ds_wifi_options.h"
+
+void dsWifiSave(void);
 
 #define DSI_SYSTEM_UI_DIRECTORY "/_nds/TWiLightMenu/dsimenu/themes/"
 #define _3DS_SYSTEM_UI_DIRECTORY "/_nds/TWiLightMenu/3dsmenu/themes/"
@@ -563,6 +566,7 @@ void begin_update(int opt)
 	ms().saveSettings();
 	gs().saveSettings();
 	bs().saveSettings();
+	dsWifiSave();
 
 	snd().stopBgMusic();
 
@@ -975,6 +979,65 @@ void opt_hiya_autoboot_toggle(bool prev, bool next)
 		hiyacfwini.SaveIniFile(hiyacfwinipath);
 	}
 }
+
+// The Wi-Fi options for DS games in sd:/_nds/wifi_options.ini, which Rosalina shares (see ds_wifi_options.h). An option
+// changes with what it needs or what needs it, and they're saved with the other settings.
+static bool dsWifiModern = false, dsWifiTunneling = false, dsWifiRemoteInput = false, dsWifiLoaded = false;
+static u32 dsWifiSaved = 0;
+
+static u32 dsWifiOptions(void)
+{
+	return (dsWifiModern ? DSW_OPT_MODERN_WIFI : 0) | (dsWifiTunneling ? DSW_OPT_TUNNELING : 0) |
+	       (dsWifiRemoteInput ? DSW_OPT_REMOTE_INPUT : 0);
+}
+
+static void dsWifiShow(u32 options)
+{
+	dsWifiModern = (options & DSW_OPT_MODERN_WIFI) != 0;
+	dsWifiTunneling = (options & DSW_OPT_TUNNELING) != 0;
+	dsWifiRemoteInput = (options & DSW_OPT_REMOTE_INPUT) != 0;
+}
+
+static void dsWifiLoad(void)
+{
+	u32 options = 0;
+	FILE *file = fopen("sd:" DSW_OPTIONS_FILE, "rb");
+	if (file) {
+		char text[DSW_OPTIONS_MAX_SIZE];
+		const u32 size = fread(text, 1, sizeof(text), file);
+		fclose(file);
+		options = dswParseOptions(text, size);
+	}
+	dsWifiShow(options);
+	dsWifiSaved = options;
+	dsWifiLoaded = true;
+}
+
+void dsWifiSave(void)
+{
+	const u32 options = dsWifiOptions();
+	if (!dsWifiLoaded || options == dsWifiSaved) {
+		return;
+	}
+	char text[DSW_OPTIONS_TEXT_SIZE];
+	const u32 size = dswFormatOptions(text, options);
+	FILE *file = fopen("sd:" DSW_OPTIONS_FILE, "wb");
+	if (file) {
+		if (fwrite(text, 1, size, file) == size) {
+			dsWifiSaved = options;
+		}
+		fclose(file);
+	}
+}
+
+static void dsWifiChange(u32 option, bool on)
+{
+	dsWifiShow(dswSetOption(dsWifiOptions(), option, on));
+}
+
+void opt_dsWifiModern_toggle(bool prev, bool next) { dsWifiChange(DSW_OPT_MODERN_WIFI, next); }
+void opt_dsWifiTunneling_toggle(bool prev, bool next) { dsWifiChange(DSW_OPT_TUNNELING, next); }
+void opt_dsWifiRemoteInput_toggle(bool prev, bool next) { dsWifiChange(DSW_OPT_REMOTE_INPUT, next); }
 
 void opt_wifiLed_toggle(bool prev, bool next)
 {
@@ -1520,6 +1583,15 @@ int settingsMode(void)
 		gamesPage.option(STR_SG_EMULATOR, STR_DESCRIPTION_SG_EMULATOR, Option::Int((int *)&ms().sgEmulator), {"S8DS", "ColecoDS"}, {TColSegaEmulator::EColSegaS8DS, TColSegaEmulator::EColSegaColecoDS});
 	}
 
+	SettingsPage dsWifiPage("DS Wi-Fi");
+	if (isDSiMode() && sdFound()) {
+		dsWifiLoad();
+		dsWifiPage
+			.option("Modern Wi-Fi", "Lets Pokemon Gen 4 games use WPA and WPA2 networks for Nintendo WFC.", Option::Bool(&dsWifiModern, opt_dsWifiModern_toggle), {STR_ON, STR_OFF}, {true, false})
+			.option("Local wireless tunneling", "Carries local wireless play over the network. Turns on Modern Wi-Fi too.", Option::Bool(&dsWifiTunneling, opt_dsWifiTunneling_toggle), {STR_ON, STR_OFF}, {true, false})
+			.option("Remote input", "Controls from another device over Wi-Fi. Turns on the other two as well.", Option::Bool(&dsWifiRemoteInput, opt_dsWifiRemoteInput_toggle), {STR_ON, STR_OFF}, {true, false});
+	}
+
 	SettingsPage miscPage(STR_MISC_SETTINGS);
 
 	if (sdFound() && flashcardFound()) {
@@ -1686,8 +1758,11 @@ int settingsMode(void)
 	if (dsiFeatures() && ms().consoleModel == 0 && ms().unlaunchSettings)
 		gui().addPage(unlaunchPage);
 	gui()
-		.addPage(gamesPage)
-		.addPage(miscPage);
+		.addPage(gamesPage);
+	if (isDSiMode() && sdFound()) {
+		gui().addPage(dsWifiPage);
+	}
+	gui().addPage(miscPage);
 
 	/*if (isDSiMode() && ms().consoleModel >= 2) {
 		gui().addPage(twlfirmPage);
