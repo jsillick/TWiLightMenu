@@ -13,6 +13,8 @@
 #include "gbarunner2settings.h"
 #include "version.h"
 
+void dsWifiSave(void); // main.cpp
+
 // Screen offsets for scrollbar
 #define CURSOR_MIN 30
 #define CURSOR_MAX (SCREEN_HEIGHT - 40)
@@ -452,6 +454,7 @@ void SettingsGUI::saveAndExit(int currentTheme)
 	ms().saveSettings();
 	gs().saveSettings();
 	bs().saveSettings();
+	dsWifiSave();
 	_isSaved = true;
 	draw();
 	for (int i = 0; i < 30; i++)

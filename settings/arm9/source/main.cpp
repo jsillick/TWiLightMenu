@@ -36,6 +36,8 @@
 #include "myDSiMode.h"
 #include "../../../slot1launch/ds_wifi_options.h"
 
+void dsWifiSave(void);
+
 #define DSI_SYSTEM_UI_DIRECTORY "/_nds/TWiLightMenu/dsimenu/themes/"
 #define _3DS_SYSTEM_UI_DIRECTORY "/_nds/TWiLightMenu/3dsmenu/themes/"
 
@@ -564,6 +566,7 @@ void begin_update(int opt)
 	ms().saveSettings();
 	gs().saveSettings();
 	bs().saveSettings();
+	dsWifiSave();
 
 	snd().stopBgMusic();
 
@@ -977,9 +980,16 @@ void opt_hiya_autoboot_toggle(bool prev, bool next)
 	}
 }
 
-// The Wi-Fi options for DS games in sd:/_nds/wifi_options.ini, which Rosalina shares (see ds_wifi_options.h). Saved
-// right away, with what an option needs or what needs it.
-static bool dsWifiModern = false, dsWifiTunneling = false, dsWifiRemoteInput = false;
+// The Wi-Fi options for DS games in sd:/_nds/wifi_options.ini, which Rosalina shares (see ds_wifi_options.h). An option
+// changes with what it needs or what needs it, and they're saved with the other settings.
+static bool dsWifiModern = false, dsWifiTunneling = false, dsWifiRemoteInput = false, dsWifiLoaded = false;
+static u32 dsWifiSaved = 0;
+
+static u32 dsWifiOptions(void)
+{
+	return (dsWifiModern ? DSW_OPT_MODERN_WIFI : 0) | (dsWifiTunneling ? DSW_OPT_TUNNELING : 0) |
+	       (dsWifiRemoteInput ? DSW_OPT_REMOTE_INPUT : 0);
+}
 
 static void dsWifiShow(u32 options)
 {
@@ -999,19 +1009,30 @@ static void dsWifiLoad(void)
 		options = dswParseOptions(text, size);
 	}
 	dsWifiShow(options);
+	dsWifiSaved = options;
+	dsWifiLoaded = true;
+}
+
+void dsWifiSave(void)
+{
+	const u32 options = dsWifiOptions();
+	if (!dsWifiLoaded || options == dsWifiSaved) {
+		return;
+	}
+	char text[DSW_OPTIONS_TEXT_SIZE];
+	const u32 size = dswFormatOptions(text, options);
+	FILE *file = fopen("sd:" DSW_OPTIONS_FILE, "wb");
+	if (file) {
+		if (fwrite(text, 1, size, file) == size) {
+			dsWifiSaved = options;
+		}
+		fclose(file);
+	}
 }
 
 static void dsWifiChange(u32 option, bool on)
 {
-	const u32 now = (dsWifiModern ? DSW_OPT_MODERN_WIFI : 0) | (dsWifiTunneling ? DSW_OPT_TUNNELING : 0) |
-	                (dsWifiRemoteInput ? DSW_OPT_REMOTE_INPUT : 0);
-	const u32 options = dswSetOption(now, option, on);
-	char text[DSW_OPTIONS_TEXT_SIZE];
-	const u32 size = dswFormatOptions(text, options);
-	FILE *file = fopen("sd:" DSW_OPTIONS_FILE, "wb");
-	const bool saved = file && fwrite(text, 1, size, file) == size;
-	if (file) fclose(file);
-	dsWifiShow(saved ? options : now);
+	dsWifiShow(dswSetOption(dsWifiOptions(), option, on));
 }
 
 void opt_dsWifiModern_toggle(bool prev, bool next) { dsWifiChange(DSW_OPT_MODERN_WIFI, next); }
