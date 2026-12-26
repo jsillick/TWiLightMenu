@@ -71,8 +71,8 @@ static u32 readWifiOptions(void) {
 // The option files that are on, for the console's core: on the 3DS the one that Luma3DS has put into place.
 static void loadWifiModules(void) {
 	static const char* const paths[2][DSW_MODULE_COUNT] = {
-		{"sd:/_nds/gen4-modern-wifi-tunnel-dsi.bin", "sd:/_nds/gen4-modern-wifi-input-dsi.bin"},
-		{"sd:/_nds/gen4-modern-wifi-tunnel-3ds.bin", "sd:/_nds/gen4-modern-wifi-input-3ds.bin"},
+		{"sd:/_nds/gen4-modern-wifi-input-dsi.bin"},
+		{"sd:/_nds/gen4-modern-wifi-input-3ds.bin"},
 	};
 	const bool is3ds = (*(vu32*)DS_WIFI_LOCATION_3DS == DSW_MAGIC);
 	for (u32 i = 0; i < DSW_MODULE_COUNT; i++) {
