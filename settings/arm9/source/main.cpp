@@ -982,19 +982,17 @@ void opt_hiya_autoboot_toggle(bool prev, bool next)
 
 // The Wi-Fi options for DS games in sd:/_nds/wifi_options.ini, which Rosalina shares (see ds_wifi_options.h). An option
 // changes with what it needs or what needs it, and they're saved with the other settings.
-static bool dsWifiModern = false, dsWifiTunneling = false, dsWifiRemoteInput = false, dsWifiLoaded = false;
+static bool dsWifiModern = false, dsWifiRemoteInput = false, dsWifiLoaded = false;
 static u32 dsWifiSaved = 0;
 
 static u32 dsWifiOptions(void)
 {
-	return (dsWifiModern ? DSW_OPT_MODERN_WIFI : 0) | (dsWifiTunneling ? DSW_OPT_TUNNELING : 0) |
-	       (dsWifiRemoteInput ? DSW_OPT_REMOTE_INPUT : 0);
+	return (dsWifiModern ? DSW_OPT_MODERN_WIFI : 0) | (dsWifiRemoteInput ? DSW_OPT_REMOTE_INPUT : 0);
 }
 
 static void dsWifiShow(u32 options)
 {
 	dsWifiModern = (options & DSW_OPT_MODERN_WIFI) != 0;
-	dsWifiTunneling = (options & DSW_OPT_TUNNELING) != 0;
 	dsWifiRemoteInput = (options & DSW_OPT_REMOTE_INPUT) != 0;
 }
 
@@ -1036,7 +1034,6 @@ static void dsWifiChange(u32 option, bool on)
 }
 
 void opt_dsWifiModern_toggle(bool prev, bool next) { dsWifiChange(DSW_OPT_MODERN_WIFI, next); }
-void opt_dsWifiTunneling_toggle(bool prev, bool next) { dsWifiChange(DSW_OPT_TUNNELING, next); }
 void opt_dsWifiRemoteInput_toggle(bool prev, bool next) { dsWifiChange(DSW_OPT_REMOTE_INPUT, next); }
 
 void opt_wifiLed_toggle(bool prev, bool next)
@@ -1588,8 +1585,7 @@ int settingsMode(void)
 		dsWifiLoad();
 		dsWifiPage
 			.option("Modern Wi-Fi", "Lets Pokemon Gen 4 games use WPA and WPA2 networks for Nintendo WFC.", Option::Bool(&dsWifiModern, opt_dsWifiModern_toggle), {STR_ON, STR_OFF}, {true, false})
-			.option("Local wireless tunneling", "Carries local wireless play over the network. Turns on Modern Wi-Fi too.", Option::Bool(&dsWifiTunneling, opt_dsWifiTunneling_toggle), {STR_ON, STR_OFF}, {true, false})
-			.option("Remote input", "Controls from another device over Wi-Fi. Turns on the other two as well.", Option::Bool(&dsWifiRemoteInput, opt_dsWifiRemoteInput_toggle), {STR_ON, STR_OFF}, {true, false});
+			.option("Remote input", "Controls from another device over Wi-Fi. Turns on Modern Wi-Fi too.", Option::Bool(&dsWifiRemoteInput, opt_dsWifiRemoteInput_toggle), {STR_ON, STR_OFF}, {true, false});
 	}
 
 	SettingsPage miscPage(STR_MISC_SETTINGS);
