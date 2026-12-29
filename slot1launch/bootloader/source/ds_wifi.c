@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi and the 3DS. The Wi-Fi core
-// (https://github.com/jsillick/gen4-modern-wifi) comes from:
-// - DSi: the ARM9 puts sd:/_nds/gen4-modern-wifi-dsi.bin at DS_WIFI_BUFFERED_LOCATION if the file is there. Here it's
+// (https://github.com/jsillick/pokemon-modern-wifi) comes from:
+// - DSi: the ARM9 puts sd:/_nds/pokemon-modern-wifi-dsi.bin at DS_WIFI_BUFFERED_LOCATION if the file is there. Here it's
 //   checked and goes to DS_WIFI_LOCATION, the same place as with nds-bootstrap.
-// - 3DS: Luma3DS has put gen4-modern-wifi-3ds.bin at DS_WIFI_LOCATION_3DS when TWiLight Menu++ was started, like for
+// - 3DS: Luma3DS has put pokemon-modern-wifi-3ds.bin at DS_WIFI_LOCATION_3DS when TWiLight Menu++ was started, like for
 //   nds-bootstrap. It's used where it is.
 // The option files (ds_wifi_module.h) that are on in sd:/_nds/wifi_options.ini come from the ARM9 on both consoles, so
 // that changes in TWiLight Menu++ count on the 3DS, too. They go into their slots right below the core.

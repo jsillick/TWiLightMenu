@@ -1,13 +1,13 @@
 // Modern Wi-Fi (WPA/WPA2) for Nintendo WFC of DS cartridges on the DSi, see bootloader/source/ds_wifi.c.
 #pragma once
 
-#include "ds_wifi.h"        // Copies from https://github.com/jsillick/gen4-modern-wifi
+#include "ds_wifi.h"        // Copies from https://github.com/jsillick/pokemon-modern-wifi
 #include "ds_wifi_module.h"
 
-#define DS_WIFI_LOCATION          0x0CF98000 // Where gen4-modern-wifi-dsi.bin runs. The same as in nds-bootstrap.
-#define DS_WIFI_PATH              "sd:/_nds/gen4-modern-wifi-dsi.bin"
+#define DS_WIFI_LOCATION          0x0CF98000 // Where pokemon-modern-wifi-dsi.bin runs. The same as in nds-bootstrap.
+#define DS_WIFI_PATH              "sd:/_nds/pokemon-modern-wifi-dsi.bin"
 #define DS_WIFI_SIZE              0x34000
-#define DS_WIFI_LOCATION_3DS      0x0DFCC000 // Where Luma3DS puts gen4-modern-wifi-3ds.bin. The same as in nds-bootstrap.
+#define DS_WIFI_LOCATION_3DS      0x0DFCC000 // Where Luma3DS puts pokemon-modern-wifi-3ds.bin. The same as in nds-bootstrap.
 // The ARM9 puts the core (DSi), the option files that are on (ds_wifi_module.h) and the options here. The bootloader
 // keeps this when clearing the RAM.
 #define DS_WIFI_BUFFERED_LOCATION 0x02810004
