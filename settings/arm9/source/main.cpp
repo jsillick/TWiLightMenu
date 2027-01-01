@@ -1589,8 +1589,8 @@ int settingsMode(void)
 	if (isDSiMode() && sdFound()) {
 		dsWifiLoad();
 		dsWifiPage
-			.option("Modern Wi-Fi", "Lets Pokemon Gen 4 games use WPA and WPA2 networks for Nintendo WFC.", Option::Bool(&dsWifiModern, opt_dsWifiModern_toggle), {STR_ON, STR_OFF}, {true, false})
-			.option("Remote input", "Controls from another device over Wi-Fi. Turns on Modern Wi-Fi too.", Option::Bool(&dsWifiRemoteInput, opt_dsWifiRemoteInput_toggle), {STR_ON, STR_OFF}, {true, false});
+			.option("Modern Wi-Fi", "WPA and WPA2 for Pokemon Gen 4 cartridges and games in DS mode. In DSi mode, use WPA WiFi for NTR titles instead.", Option::Bool(&dsWifiModern, opt_dsWifiModern_toggle), {STR_ON, STR_OFF}, {true, false})
+			.option("Remote input", "Controls from another device over Wi-Fi, in DS mode. Turns on Modern Wi-Fi too.", Option::Bool(&dsWifiRemoteInput, opt_dsWifiRemoteInput_toggle), {STR_ON, STR_OFF}, {true, false});
 	}
 
 	SettingsPage miscPage(STR_MISC_SETTINGS);
